@@ -126,7 +126,6 @@
       "SDD - BULUT"
     ];
 
-    // Durumlar: 'normal' | 'completed' | 'alert'
     const validStates = ['normal', 'completed', 'alert'];
 
     function loadState() {
@@ -176,7 +175,6 @@
           longPressTriggered = false;
           clearTimer();
 
-          // Sönük/gri satıra uzun basınca kırmızıya al
           if (state[index] === 'completed') {
             pressTimer = setTimeout(() => {
               longPressTriggered = true;
@@ -197,8 +195,7 @@
 
           if (state[index] === 'normal') {
             state[index] = 'completed';
-          } else if (state[index] === 'completed' || state[index] === 'alert') {
-            // Gri/sönük veya kırmızı satıra tek dokunuşta beyaza dön
+          } else {
             state[index] = 'normal';
           }
           saveState();
