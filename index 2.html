@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Kontrol</title>
+
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#294b6b">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kontrol">
+  <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Oswald', sans-serif;
+      background: linear-gradient(180deg, #32608a 0%, #294b6b 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: calc(20px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .container {
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .btn-reset {
+      background-color: #fce300;
+      color: #2b557d;
+      font-size: 28px;
+      font-weight: 700;
+      border: none;
+      padding: 8px 45px;
+      border-radius: 25px;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+      transition: transform 0.1s, background-color 0.2s;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+
+    .btn-reset:active {
+      transform: scale(0.95);
+      background-color: #e6ce00;
+    }
+
+    .list-container {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .item-card {
+      background-color: #ffffff;
+      color: #2b557d;
+      font-size: 23px;
+      font-weight: 700;
+      text-align: center;
+      padding: 14px 10px;
+      border-radius: 22px;
+      cursor: pointer;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+      transition: all 0.25s ease;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 58px;
+      touch-action: manipulation;
+    }
+
+    .item-card.completed {
+      background-color: rgba(255, 255, 255, 0.25);
+      color: rgba(43, 85, 125, 0.35);
+      box-shadow: none;
+    }
+
+    .item-card.alert {
+      background-color: #d92d20;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <button class="btn-reset" onclick="resetAll()">SIFIRLA</button>
+    <div class="list-container" id="list"></div>
+  </div>
+
+  <script>
+    const initialItems = [
+      "MATBAA",
+      "MEDYA - İNTER - AJANSPRESS",
+      "ANADOLU - BİK",
+      "WHATSAPP",
+      "BASKI PDF",
+      "ARŞİV SAYFALAR",
+      "SDD - BULUT"
+    ];
+
+    // Durumlar: 'normal' | 'completed' | 'alert'
+    const validStates = ['normal', 'completed', 'alert'];
+
+    function loadState() {
+      const raw = JSON.parse(localStorage.getItem('task_states'));
+      if (Array.isArray(raw) && raw.length === initialItems.length) {
+        return raw.map((val) => {
+          if (val === true) return 'completed';
+          if (val === false || !validStates.includes(val)) return 'normal';
+          return val;
+        });
+      }
+      return new Array(initialItems.length).fill('normal');
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      localStorage.setItem('task_states', JSON.stringify(state));
+    }
+
+    function render() {
+      const container = document.getElementById('list');
+      container.innerHTML = '';
+
+      initialItems.forEach((title, index) => {
+        const current = state[index] || 'normal';
+        const card = document.createElement('div');
+        card.className = 'item-card';
+        if (current === 'completed') card.classList.add('completed');
+        if (current === 'alert') card.classList.add('alert');
+        card.innerText = title;
+
+        let pressTimer = null;
+        let longPressTriggered = false;
+        let pointerActive = false;
+
+        const clearTimer = () => {
+          if (pressTimer !== null) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+        };
+
+        card.addEventListener('pointerdown', (e) => {
+          if (e.button !== undefined && e.button !== 0) return;
+          pointerActive = true;
+          longPressTriggered = false;
+          clearTimer();
+
+          // Sönük/gri satıra uzun basınca kırmızıya al
+          if (state[index] === 'completed') {
+            pressTimer = setTimeout(() => {
+              longPressTriggered = true;
+              state[index] = 'alert';
+              saveState();
+              if (navigator.vibrate) navigator.vibrate(40);
+              render();
+            }, 500);
+          }
+        });
+
+        card.addEventListener('pointerup', () => {
+          if (!pointerActive) return;
+          pointerActive = false;
+          const wasLongPress = longPressTriggered;
+          clearTimer();
+          if (wasLongPress) return;
+
+          if (state[index] === 'normal') {
+            state[index] = 'completed';
+          } else if (state[index] === 'completed' || state[index] === 'alert') {
+            // Gri/sönük veya kırmızı satıra tek dokunuşta beyaza dön
+            state[index] = 'normal';
+          }
+          saveState();
+          render();
+        });
+
+        card.addEventListener('pointercancel', () => {
+          pointerActive = false;
+          clearTimer();
+        });
+
+        card.addEventListener('pointerleave', () => {
+          pointerActive = false;
+          clearTimer();
+        });
+
+        card.addEventListener('contextmenu', (e) => e.preventDefault());
+
+        container.appendChild(card);
+      });
+    }
+
+    function resetAll() {
+      state = new Array(initialItems.length).fill('normal');
+      saveState();
+      render();
+    }
+
+    render();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
